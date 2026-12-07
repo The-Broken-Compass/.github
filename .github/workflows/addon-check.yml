@@ -1,0 +1,119 @@
+name: addon checks
+
+# reusable: lint checks for an addon repo. see workflow-templates/addon-check.yml.
+#
+# the addon is checked out to addon/ and this repo to shared/, which holds the
+# lint scripts and the default luacheck config. nothing from shared/ is
+# packaged; it only runs here.
+
+on:
+  workflow_call:
+    inputs:
+      shared-ref:
+        description: ref of The-Broken-Compass/.github to take the scripts and default luacheck config from.
+        type: string
+        required: false
+        default: main
+      lua-version:
+        description: Lua that luacheck runs on. the game embeds 5.1.
+        type: string
+        required: false
+        default: '5.1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: addon-check-${{ github.repository }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  luacheck:
+    name: lua parses and luacheck has looked at it
+    runs-on: ubuntu-latest
+    steps:
+      # actions are pinned to a commit, not a tag: a tag can be moved to other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: addon
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: The-Broken-Compass/.github
+          ref: ${{ inputs.shared-ref }}
+          path: shared
+          persist-credentials: false
+
+      - uses: leafo/gh-actions-lua@32909a2dea0a48c433aec79e7fcd31b4cd55800f # v13.1.0
+        with:
+          luaVersion: ${{ inputs.lua-version }}
+
+      - uses: leafo/gh-actions-luarocks@1c4a92caecc8f6850f673cbadfd57b3e555417ce # v6.1.1
+
+      - name: luacheck is installed
+        run: luarocks install luacheck
+
+      # luacheck exits 0 when clean, 1 for warnings only, 2 when a file has an
+      # error (a syntax error is one), 3+ when it could not run. warnings don't
+      # fail the job yet, there are too many in code that was never linted, but
+      # a file the client can't load does. continue-on-error would let both
+      # through, so the exit code is read here instead.
+      - name: luacheck finds no errors (warnings are reported only)
+        working-directory: addon
+        run: |
+          if [[ -f .luacheckrc ]]; then
+            echo "using the addon's .luacheckrc"
+            config=()
+          else
+            echo "no .luacheckrc here, using the shared luacheck/wow.luacheckrc"
+            # luacheck reads exclude paths in a config relative to the config's own
+            # folder, so the shared ones are repeated here relative to the addon.
+            config=(--config ../shared/luacheck/wow.luacheckrc --exclude-files 'Libs/**' 'libs/**' '.release/**')
+          fi
+          out="$RUNNER_TEMP/luacheck.txt"
+          set +e
+          luacheck . "${config[@]}" --codes --formatter plain > "$out"
+          status=$?
+          set -e
+          cat "$out"
+          # one annotation per finding, so they show on the changed lines
+          sed -E \
+            -e 's#^([^:]+):([0-9]+):([0-9]+): \((E[0-9]+)\) (.*)$#::error file=addon/\1,line=\2,col=\3::\4 \5#' \
+            -e 's#^([^:]+):([0-9]+):([0-9]+): \((W[0-9]+)\) (.*)$#::warning file=addon/\1,line=\2,col=\3::\4 \5#' \
+            "$out" | grep '^::' || true
+          if (( status >= 2 )); then
+            echo "::error::luacheck found errors (exit $status)"
+            exit 1
+          fi
+          (( status == 1 )) && echo "luacheck found warnings only: not failing for those yet"
+          exit 0
+
+  files:
+    name: tocs list every file and text files are clean
+    runs-on: ubuntu-latest
+    steps:
+      # actions are pinned to a commit, not a tag: a tag can be moved to other code.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: addon
+          persist-credentials: false
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: The-Broken-Compass/.github
+          ref: ${{ inputs.shared-ref }}
+          path: shared
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+
+      # stdlib only, so there is nothing to install.
+      - name: every toc file exists, every lua file is in a toc, interface values are numbers
+        run: python shared/scripts/toc_lint.py addon
+
+      - name: no file has a utf-8 bom or mixed line endings
+        if: ${{ !cancelled() }}
+        run: python shared/scripts/text_lint.py addon

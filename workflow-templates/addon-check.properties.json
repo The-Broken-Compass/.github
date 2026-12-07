@@ -1,0 +1,7 @@
+{
+  "name": "Addon checks",
+  "description": "Lint a WoW addon: luacheck, every TOC entry exists and every Lua file is in a TOC, no BOMs or mixed line endings.",
+  "iconName": "octicon checklist",
+  "categories": ["Lua"],
+  "filePatterns": ["[.]toc$"]
+}
