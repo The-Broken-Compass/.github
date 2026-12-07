@@ -1,0 +1,49 @@
+name: Feature request
+description: An idea for something new or something that could work better.
+labels: [enhancement]
+body:
+  - type: dropdown
+    id: addon
+    attributes:
+      label: Addon
+      options:
+        - Campfire Tales
+        - The Wayward Quill
+    validations:
+      required: true
+
+  - type: dropdown
+    id: client
+    attributes:
+      label: Client edition
+      description: Which client you would use it on.
+      multiple: true
+      options:
+        - Retail
+        - Forever
+    validations:
+      required: false
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: What are you trying to do?
+      description: The situation or the problem, in your own words. This helps more than a finished design.
+    validations:
+      required: true
+
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: How you picture it working. Screenshots or sketches are welcome.
+    validations:
+      required: false
+
+  - type: textarea
+    id: other
+    attributes:
+      label: Anything else
+      description: Other addons that do something similar, or anything else we should know.
+    validations:
+      required: false

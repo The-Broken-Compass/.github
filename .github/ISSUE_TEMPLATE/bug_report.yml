@@ -1,0 +1,78 @@
+name: Bug report
+description: Something in the addon is broken or throws a Lua error.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time. Please check the open issues first in case someone has already reported it.
+
+  - type: dropdown
+    id: addon
+    attributes:
+      label: Addon
+      options:
+        - Campfire Tales
+        - The Wayward Quill
+    validations:
+      required: true
+
+  - type: dropdown
+    id: client
+    attributes:
+      label: Client edition
+      options:
+        - Retail
+        - Forever
+    validations:
+      required: true
+
+  - type: input
+    id: addon-version
+    attributes:
+      label: Addon version
+      description: From the AddOns list in game, or the file name you downloaded.
+      placeholder: e.g. 0.9.5
+    validations:
+      required: true
+
+  - type: input
+    id: game-version
+    attributes:
+      label: Game version
+      description: Shown at the bottom left of the login screen, or type `/dump GetBuildInfo()` in game.
+      placeholder: e.g. 12.1.7 or 1.60.1
+    validations:
+      required: true
+
+  - type: textarea
+    id: other-addons
+    attributes:
+      label: Other addons
+      description: Other addons you have turned on, especially ones that touch roleplay, chat or the same windows (TRP3, MRP, chat mods, UI replacements). Does it still happen with only this addon loaded?
+      placeholder: e.g. TRP3, Prat, ElvUI
+    validations:
+      required: false
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: What you did, what you expected, and what happened instead.
+      placeholder: |
+        1. Type /campfire
+        2. ...
+        3. Expected ..., but ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: error
+    attributes:
+      label: Lua error
+      description: |
+        Turn on Lua errors with `/console scriptErrors 1`, or better, install BugGrabber and BugSack, then reproduce the bug.
+        Paste the full error here, including the stack trace. Leave empty if there was no error.
+      render: text
+    validations:
+      required: false
