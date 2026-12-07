@@ -1,0 +1,97 @@
+name: addon release
+
+# reusable: packages an addon with BigWigsMods/packager and uploads it to one
+# CurseForge project, and to a GitHub release when asked. an addon that ships
+# to more than one CurseForge project (Retail and Forever) calls this once per
+# project from a matrix. see workflow-templates/addon-release.yml.
+
+on:
+  workflow_call:
+    inputs:
+      curse-id:
+        description: CurseForge project id to upload to. empty skips CurseForge.
+        type: string
+        required: false
+        default: ''
+      game-version:
+        description: >-
+          packager -g value. a game type (retail, mainline, forever, camelot, classic, ...)
+          takes the version from that type's TOC Interface value; a version (12.1.7, 1.60.1)
+          or a comma list of them overrides detection. empty lets the packager detect it.
+        type: string
+        required: false
+        default: ''
+      github-release:
+        description: >-
+          create or update the GitHub release for the tag and attach the zip. in a matrix,
+          set this true on one entry only, or the parallel jobs race to create the release.
+        type: boolean
+        required: false
+        default: true
+      args:
+        description: extra packager flags, e.g. '-n "{package-name}-{project-version}{classic}"'.
+        type: string
+        required: false
+        default: ''
+    secrets:
+      CF_API_KEY:
+        description: CurseForge API token. only needed when curse-id is set.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    name: package and upload${{ inputs.game-version != '' && format(' ({0})', inputs.game-version) || '' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    # one run per tag and CurseForge project. a release that is half uploaded
+    # is worse than a slow one, so a newer run waits instead of cancelling.
+    # curse-id and game-version are in the group so matrix siblings run side by side.
+    concurrency:
+      group: addon-release-${{ github.repository }}-${{ github.ref }}-${{ inputs.curse-id }}-${{ inputs.game-version }}
+      cancel-in-progress: false
+    steps:
+      # the packager puts these into a shell line, so only let through what a
+      # project id and a game version can look like.
+      - name: inputs are well formed
+        env:
+          CURSE_ID: ${{ inputs.curse-id }}
+          GAME_VERSION: ${{ inputs.game-version }}
+          HAS_CF_KEY: ${{ secrets.CF_API_KEY != '' }}
+        run: |
+          if [[ -n "$CURSE_ID" && ! "$CURSE_ID" =~ ^[0-9]+$ ]]; then
+            echo "::error::curse-id must be a number, got '$CURSE_ID'"
+            exit 1
+          fi
+          if [[ -n "$GAME_VERSION" && ! "$GAME_VERSION" =~ ^([a-zA-Z]+|[0-9]+\.[0-9]+\.[0-9]+[a-z]?(,[0-9]+\.[0-9]+\.[0-9]+[a-z]?)*)$ ]]; then
+            echo "::error::game-version must be a game type (retail, forever, ...) or versions like 1.60.1, got '$GAME_VERSION'"
+            exit 1
+          fi
+          if [[ -n "$CURSE_ID" && "$HAS_CF_KEY" != "true" ]]; then
+            echo "::warning::curse-id is $CURSE_ID but no CF_API_KEY secret was passed: nothing goes to CurseForge"
+          fi
+
+      # actions are pinned to a commit, not a tag: a tag can be moved to other code.
+      # the packager builds the changelog from tags and history, so it needs all of it.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # tokens go in only where they are used: no curse-id, no CurseForge token;
+      # github-release off, no GitHub token, so the packager skips the release.
+      # CF_API_TOKEN and GH_API_TOKEN are the packager's current names; CF_API_KEY
+      # and GITHUB_OAUTH still work there but are marked deprecated.
+      - name: addon is packaged and uploaded
+        uses: BigWigsMods/packager@01e8631a69c69d7654c788d152630d5fed9e3812 # v2.7.0
+        with:
+          args: >-
+            ${{ inputs.curse-id != '' && format('-p {0}', inputs.curse-id) || '' }}
+            ${{ inputs.game-version != '' && format('-g {0}', inputs.game-version) || '' }}
+            ${{ inputs.args }}
+        env:
+          CF_API_TOKEN: ${{ inputs.curse-id != '' && secrets.CF_API_KEY || '' }}
+          GH_API_TOKEN: ${{ inputs.github-release && github.token || '' }}

@@ -1,0 +1,41 @@
+name: release
+
+# packages the addon on every v* tag and uploads it, once per CurseForge
+# project. -beta.N and -alpha.N tags go up as beta and alpha files.
+#
+# fill in the CurseForge project ids (the number in "About Project" on the
+# project page) and drop the flavor the addon doesn't ship for. only one entry
+# makes the GitHub release: two would race to create it.
+#
+# needs the org secret CF_API_KEY to be visible to this repo.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    name: release (${{ matrix.flavor }})
+    strategy:
+      # one CurseForge project failing shouldn't stop the other
+      fail-fast: false
+      matrix:
+        include:
+          - flavor: retail
+            curse-id: 'RETAIL_CURSE_ID'
+            github-release: true
+          - flavor: forever
+            curse-id: 'FOREVER_CURSE_ID'
+            github-release: false
+    permissions:
+      contents: write
+    uses: The-Broken-Compass/.github/.github/workflows/addon-release.yml@main
+    with:
+      curse-id: ${{ matrix.curse-id }}
+      game-version: ${{ matrix.flavor }}
+      github-release: ${{ matrix.github-release }}
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}
