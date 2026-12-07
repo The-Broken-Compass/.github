@@ -1,0 +1,7 @@
+{
+  "name": "Addon release",
+  "description": "Package a WoW addon on v* tags with BigWigsMods/packager and upload it to CurseForge (Retail and Forever projects) and a GitHub release.",
+  "iconName": "octicon package",
+  "categories": ["Lua"],
+  "filePatterns": ["[.]toc$"]
+}

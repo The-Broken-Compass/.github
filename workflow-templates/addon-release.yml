@@ -1,0 +1,28 @@
+name: release
+
+# packages the addon on every v* tag and uploads it to CurseForge and a GitHub
+# release. -beta.N and -alpha.N tags go up as beta and alpha files.
+#
+# one CurseForge project per addon, even when it ships for Retail and Forever:
+# with no game-version the packager reads every TOC's Interface value and tags
+# the file for each client. fill in the project id (the number under
+# "About Project" on the project page).
+#
+# needs the org secret CF_API_KEY to be visible to this repo.
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    permissions:
+      contents: write
+    uses: The-Broken-Compass/.github/.github/workflows/addon-release.yml@main
+    with:
+      curse-id: 'CURSE_PROJECT_ID'
+    secrets:
+      CF_API_KEY: ${{ secrets.CF_API_KEY }}

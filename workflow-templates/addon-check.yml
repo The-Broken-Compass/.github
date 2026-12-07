@@ -1,0 +1,19 @@
+name: checks
+
+on:
+  push:
+    branches: [$default-branch]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: checks-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    # luacheck (warnings reported, errors fail), TOC lint, BOM and line endings.
+    # an addon .luacheckrc is used if there is one, else the shared default.
+    uses: The-Broken-Compass/.github/.github/workflows/addon-check.yml@main
