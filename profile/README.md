@@ -22,7 +22,7 @@ To install by hand, download the zip and unpack it so that the addon's folder si
 
 Then restart the game, or log out to the character screen, and make sure the addon is ticked in the AddOns list.
 
-Campfire Tales has a separate CurseForge project for each client, so pick the one that matches the client you play.
+Campfire Tales is one download for both clients: it loads the right edition for the client you install it in.
 
 ## Contributing
 

@@ -4,8 +4,8 @@ Thanks for helping out. This applies to every repo in The Broken Compass unless 
 
 ## Commits and pull requests
 
-- Work on a branch, never straight on `main`.
-- Open a pull request. Keep it to one change; if it needs two commit types to describe it, it is probably two pull requests.
+- Work on a branch, never straight on `main` or `beta`.
+- Open a pull request into `beta`. `main` only takes merges from `beta` once a beta has been tested. Keep it to one change; if it needs two commit types to describe it, it is probably two pull requests.
 - Pull requests are squash merged, so the PR title becomes the commit on `main`. It has to be a valid [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/) header:
 
   ```
@@ -32,19 +32,34 @@ A breaking change gets a `!` before the colon (`feat(sync)!: change the share fo
 
 Checks run on every pull request: luacheck (syntax errors fail, warnings are only reported for now), a TOC lint and a check for byte order marks and mixed line endings. Please keep them green.
 
-## Cutting a release
+## Branches and releases
 
-Releases are built by the `release` workflow from a git tag. Do not bump version numbers by hand: put `## Version: @project-version@` in the TOC and the packager fills in the tag.
+| Branch | What lands there | What ships from it |
+|---|---|---|
+| `beta` | every feature and fix PR | `vX.Y.Z-beta.N` tags, as CurseForge beta files |
+| `main` | a `beta` → `main` PR once a beta has been tested | `vX.Y.Z` tags, as CurseForge releases |
 
-1. Make sure `main` has everything you want in the release and the checks pass.
-2. Tag the commit and push the tag:
+Releases are built by the `release` workflow from a git tag. Do not bump version numbers by hand: put `## Version: @project-version@` in the TOC and the packager fills in the tag. Only org owners push tags.
+
+**Beta**
+
+1. Merge the PRs you want testers to try into `beta` and make sure the checks pass.
+2. Tag the tip of `beta` with the next beta number and push it:
 
    ```sh
-   git tag v1.4.0
-   git push origin v1.4.0
+   git switch beta && git pull
+   git tag v1.4.0-beta.1
+   git push origin v1.4.0-beta.1
    ```
 
-3. The workflow packages the addon and uploads it to each CurseForge project the addon has (Retail and Forever are separate projects) and makes a GitHub release.
+3. CurseForge gets a beta file. Players only see it if they set the addon to beta in the CurseForge app.
+
+**Release**
+
+1. Open a PR from `beta` into `main` and merge it with a merge commit (not squash), so the beta tags stay in `main`'s history.
+2. Tag `main` and push it: `git tag v1.4.0 && git push origin v1.4.0`.
+3. The workflow uploads one file to the addon's CurseForge project, tagged for every client its TOCs list, and makes a GitHub release.
+4. If anything was fixed on `main` directly, merge `main` back into `beta`.
 
 The tag decides the release type on CurseForge:
 
