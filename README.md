@@ -47,31 +47,18 @@ permissions:
 
 jobs:
   release:
-    name: release (${{ matrix.flavor }})
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - flavor: retail
-            curse-id: '1856950'
-            github-release: true
-          - flavor: forever
-            curse-id: '1856653'
-            github-release: false
     permissions:
       contents: write
     uses: The-Broken-Compass/.github/.github/workflows/addon-release.yml@main
     with:
-      curse-id: ${{ matrix.curse-id }}
-      game-version: ${{ matrix.flavor }}
-      github-release: ${{ matrix.github-release }}
+      curse-id: '1856653'
     secrets:
       CF_API_KEY: ${{ secrets.CF_API_KEY }}
 ```
 
-Set `github-release: true` on one matrix entry only. The entries run in parallel and the packager creates the release if it does not exist yet, so two of them would race to create it.
+One CurseForge project per addon. Leave `game-version` empty and the packager reads every TOC's Interface value (`MyAddon_Mainline.toc` with 120107, `MyAddon_Camelot.toc` with 16001) and tags one file for both clients.
 
-With `-g forever` the packager only takes Forever Interface values (`16xxx`) from the TOC files and adds `-forever` to the zip name; with `-g retail` it takes the retail ones. So for an addon with one TOC per client (`MyAddon_Mainline.toc`, `MyAddon_Camelot.toc`) or one TOC with `## Interface: 120107, 16001`, each project gets the zip tagged with its own game version.
+If an addon ever does need two projects, call the workflow from a matrix with `game-version: retail` / `forever` and set `github-release: true` on one entry only: the entries run in parallel and would race to create the release.
 
 Tags decide the CurseForge release type: `v1.2.0` is a release, `v1.2.0-beta.1` a beta, `v1.2.0-alpha.1` an alpha.
 
