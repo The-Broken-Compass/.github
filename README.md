@@ -51,7 +51,7 @@ jobs:
       contents: write
     uses: The-Broken-Compass/.github/.github/workflows/addon-release.yml@main
     with:
-      curse-id: '1856653'
+      curse-id: '1856950'
     secrets:
       CF_API_KEY: ${{ secrets.CF_API_KEY }}
 ```
