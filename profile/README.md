@@ -7,7 +7,7 @@ Roleplay addons for World of Warcraft, for players who like their stories told a
 | Addon | What it is | Clients | Download |
 |---|---|---|---|
 | [Campfire Tales](https://github.com/The-Broken-Compass/CampfireTales) | A roleplay journal and library: keep your character's tales, collect rumours and share them with the people you play with. | Retail, Forever | [CurseForge](https://www.curseforge.com/projects/1856950) |
-| [The Wayward Quill](https://github.com/The-Broken-Compass/WaywardQuill) | A storyteller's toolkit for running adventures: dice, handouts, character sheets and scenes for your group. | Forever | CurseForge: coming soon |
+| [The Wayward Quill](https://github.com/The-Broken-Compass/WaywardQuill) | A storyteller's toolkit for running adventures: dice, handouts, character sheets and scenes for your group. | Retail, Forever | CurseForge: coming soon |
 
 ## Installing
 
